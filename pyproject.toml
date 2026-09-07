@@ -1,0 +1,21 @@
+[project]
+name = "rsna"
+version = "0.1.0"
+description = "RSNA Knee Abnormality Detection - Kaggle competition"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "torch",
+    "torchvision",
+    "pydicom",
+    "opencv-python-headless",
+    "pillow",
+    "timm",
+    "tqdm",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"

@@ -1,0 +1,26 @@
+# Raw / large data and reference material - fetched via kaggle CLI or downloaded for
+# research, always reproducible, not tracked in git.
+data/
+*.dcm
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Model artifacts
+*.pt
+*.pth
+*.ckpt
+checkpoints/
+
+# Submissions / large outputs
+submissions/*.csv
+experiments/*.log
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
