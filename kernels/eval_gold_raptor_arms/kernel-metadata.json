@@ -1,0 +1,21 @@
+{
+  "id": "benadictinfanta/rsna-knee-eval-gold-raptor-arms",
+  "title": "RSNA Knee - eval gold raptor arms",
+  "code_file": "eval_gold_arms.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_tpu": "false",
+  "enable_internet": "false",
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "benadictinfanta/rsna-knee-src",
+    "dreaddevelopment/raptor-knee-widedense",
+    "dreaddevelopment/raptor-knee-maxspan",
+    "dreaddevelopment/raptor-knee-native384dense"
+  ],
+  "competition_sources": ["rsna-knee-abnormality-detection"],
+  "kernel_sources": [],
+  "model_sources": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "benadictinfanta/rsna-knee-inference-v1",
+  "title": "RSNA Knee - inference v1",
+  "code_file": "infer.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_tpu": "false",
+  "enable_internet": "false",
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["benadictinfanta/rsna-knee-src"],
+  "competition_sources": ["rsna-knee-abnormality-detection"],
+  "kernel_sources": ["benadictinfanta/rsna-knee-train-v1"],
+  "model_sources": []
+}

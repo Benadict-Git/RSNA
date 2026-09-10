@@ -16,6 +16,18 @@ dependencies = [
     "tqdm",
 ]
 
+# Local machine has no GPU - everything real trains on Kaggle kernels (see kernels/), this
+# venv is only for writing/smoke-testing code. Pull the small CPU-only torch build instead
+# of the multi-GB CUDA default so `uv sync` doesn't crawl over a slow link for no benefit.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]
 build-backend = "uv_build"

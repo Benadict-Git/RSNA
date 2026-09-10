@@ -15,6 +15,13 @@ venv/
 *.ckpt
 checkpoints/
 
+# Kaggle dataset staging. Only the dataset-metadata.json files are source; the payloads
+# beside them are either rsync'd copies of src/rsna (tracking them would duplicate the
+# whole source tree in git, and the copies would drift) or generated artifacts already
+# reproducible from data/ + code.
+kaggle_datasets/*/src/
+kaggle_datasets/*/*.csv
+
 # Submissions / large outputs
 submissions/*.csv
 experiments/*.log

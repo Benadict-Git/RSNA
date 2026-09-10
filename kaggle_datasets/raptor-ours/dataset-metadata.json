@@ -1,0 +1,5 @@
+{
+  "title": "RSNA Knee - raptor trained on our consensus labels",
+  "id": "benadictinfanta/rsna-knee-raptor-ours",
+  "licenses": [{"name": "CC0-1.0"}]
+}
