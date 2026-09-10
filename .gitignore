@@ -31,3 +31,6 @@ experiments/*.log
 
 # OS
 .DS_Store
+
+# Operational logs from scripts/
+experiments/launch_cycle.log

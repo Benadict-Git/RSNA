@@ -93,7 +93,9 @@ RES = 384          # must be 384, not the corpus's 336 storage resolution: this 
                    # at 384 either way, upsampling on the way in.
 K_TRAIN = 12       # random windows per study per epoch
 K_EVAL = 24        # evenly-spaced windows per study at validation
-EPOCHS = 14
+EPOCHS = 13        # sized to what actually fits the budget. The previous cycle asked for
+                   # 14 and the guard stopped it at 12, so its OneCycle never annealed and
+                   # the kept weights were mid-schedule; 13 x ~33min lands just inside 7.5h.
 # Continue from a previous run's checkpoint when one is attached (kernel_sources). Their
 # recipe is ~70k study-samples; a 9h Kaggle kernel fits roughly a third of that, so
 # reaching their scale means chaining runs. Each run anneals its own OneCycle from a lower
@@ -106,10 +108,10 @@ RESUME = True
 # still sees most of the corpus across all epochs.
 STUDIES_PER_EPOCH = 2000
 BATCH = 4          # 16GB card: their notes say bs 2-4 here, vs bs 8 on a 24GB card
-# Lower peaks than the first cycle (3e-5 / 1e-3): this restarts from weights that already
-# score 0.82, so the point is to refine them rather than to re-explore.
-BB_LR = 2e-5
-HEAD_LR = 5e-4
+# Third cycle, so lower peaks again (cycle 1: 3e-5/1e-3, cycle 2: 2e-5/5e-4). Restarting
+# from weights that already score 0.874 - refine, don't re-explore.
+BB_LR = 1.5e-5
+HEAD_LR = 3e-4
 WD = 0.02
 NUM_WORKERS = 4
 GRAD_CKPT = True   # trades a little speed for a lot of memory; what makes bs 4 fit
