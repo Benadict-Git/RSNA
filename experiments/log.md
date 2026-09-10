@@ -489,6 +489,47 @@ measured from saved CSVs without re-running inference.
 Continuation run launched: 14 epochs x 2000 studies (28,000 study-samples, ~2.3x this
 run). Result in the next entry.
 
+## 2026-09-10 — continuation: gold 0.8213 -> 0.8742, but still not additive to the blend
+
+Warm-restarted from the 0.8213 checkpoint (2e-5/5e-4 peaks), 2000 studies/epoch. The
+budget guard did its job: stopped after epoch 12 at 7.15h elapsed and kept the
+checkpoint, rather than being killed at the 9h wall with nothing.
+
+| epoch | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|-------|---|---|---|---|---|---|---|---|---|---|----|----|----|
+| gold AUC | .821 | .833 | .845 | .823 | .841 | .855 | .856 | .871 | .866 | .868 | .870 | **.874** | .872 |
+
+Cumulative training is now ~38,000 study-samples, roughly 54% of their ~70,000. The curve
+is still rising, just more slowly.
+
+**Does it help the blend? No - measured, not assumed.** Added `rsna.ensemble.evaluate`
+(scores every subset of saved `gold_preds_*.csv` against the 58 gold labels, with
+bootstrap CIs) and verified it reproduces the GPU eval kernel's numbers exactly. Every
+combination containing `ours` scores below its counterpart without it:
+
+| members | mean AUC |
+|---------|---------:|
+| maxspan+native384dense | **0.9249** |
+| maxspan+native384dense+widedense | 0.9233 |
+| maxspan+native384dense+ours+widedense | 0.9211 |
+| maxspan | 0.9199 |
+| maxspan+native384dense+ours | 0.9192 |
+| maxspan+ours | 0.9119 |
+| ours | 0.8742 |
+
+Equal weight is the harshest test, so also swept a small weight for `ours` against the
+best pair: 0.9249 (w=0) / 0.9254 (0.05) / 0.9252 (0.10) / 0.9248 (0.15) / 0.9230 (0.20)
+/ 0.9172 (0.40). The 0.05 "peak" is +0.0005 against a CI ±0.025 wide - noise, not a gain.
+At 0.874 the model still gets diluted by arms ~0.045 better than it; its independence
+doesn't yet pay for that. Zero submission slots spent establishing this.
+
+**Hard stop: GPU quota is exhausted** - `kaggle quota` reports 29.47h of 30.00h used,
+refreshing 2026-09-12T00:00. No further training until then. The 0.8742 checkpoint is
+published as `benadictinfanta/rsna-knee-raptor-ours` (v2) so a third continuation can
+warm-restart from it rather than redo the 10h already spent.
+
+Standing best submission is unchanged: **maxspan + native384dense, public LB 0.931**.
+
 ## 2026-09-08 — raptor blend result: public LB 0.931, rank ~1087/3357
 
 `maxspan + native384dense` blend: **public LB = 0.931** (up from widedense alone's
