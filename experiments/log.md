@@ -567,6 +567,56 @@ needs sharpness too. Worth knowing, and not what I predicted.
 Training our own model further is not the lever. 0.931 stands. GPU quota: 23.2h left this
 week. Submission slots today: 5 of 5.
 
+## 2026-09-12 — per-label blending: the in-sample gain is entirely selection bias
+
+Idea: a model that loses overall can still be the best on a specific finding (ours scores
+0.98 on Effusion), so choose blend members per label instead of globally. Built
+`rsna.ensemble.per_label` with an out-of-bag guard: bootstrap the 58 studies, perform the
+per-label selection on each in-bag sample, score that configuration on the out-of-bag
+studies it never saw. Candidates per label: base (maxspan+native384dense), base+ours,
+base+widedense, all four.
+
+| | mean AUC |
+|---|---:|
+| global base, in-sample | 0.9249 |
+| per-label oracle max, in-sample (biased upper bound) | 0.9298 (+0.005) |
+| **per-label selection, out-of-bag** | **0.9237 (-0.0010 vs base)** |
+
+OOB gain -0.0010, 95% CI [-0.011, +0.008], P(gain > 0) = 0.43. No label beats base in
+>=80% of resamples (strongest: Medial OA -> all, 73%; MCL -> +widedense, 69%). **The
++0.005 that per-label selection appears to offer in-sample is noise** - 12 switches on 58
+studies will always find something. Without the OOB guard this would have cost a
+submission slot on a blend that likely scores *worse*. Nothing submitted.
+
+## 2026-09-12 — ecosystem re-sweep: the new 0.941 notebooks are one LB-tuned lineage
+
+Nothing new from `dreaddevelopment`. Two new high-vote notebooks claim above our 0.931:
+`maverickss26/rsna-knee-0941-restructured` (79 votes) and
+`manderson240/cohezion-rsna-knee-sota-ensemble` (14). Both have the **identical 12-dataset
+dependency list** as `mattiaangeli/bend-the-knee-to-the-dinosaurs` (now 194 votes) - they
+are restructured forks of the same mega-ensemble, chaining through the same undocumented
+panels declined earlier (`pilkwang/rsna-knee-weights`, `mattiaangeli/knee-mri-fold-weights`:
+no manifest, no fingerprint, no description).
+
+How the 0.941 is produced, from the source: `LEGACY_MEMBER_WEIGHT_BY_TARGET = {'Lateral
+Meniscus': 15.0, 'Lateral OA': 15.0, 'Contusion': 5.0, 'Medial OA': 2.5}`, `w * 1.35`,
+`0.45 * _paired_weight(...)`, `(0.60 + weight) / 2` - hand-tuned per-label constants
+across 214KB / 51 cells. That is per-label weight selection against the public
+leaderboard: the exact procedure the entry above just showed yields illusory gains on a
+small sample, run at larger scale. mattiaangeli's own earlier note (RESEARCH.md) warned
+this lineage "became overfit to public LB through repeated fork/tweak/republish cycles."
+
+Decision: not forking it. Two reasons. (1) It isn't verifiable - a mismatched undocumented
+member "produces predictions, not errors," and there is no gold-set check that could catch
+it inside that pipeline. (2) The competition is decided on the **private** test split.
+Public-LB-tuned per-label constants are the failure mode most likely to collapse there;
+our 0.931 is two clean, untuned single models and is the kind of result that holds.
+The 0.941 public number is real; whether it survives final scoring is the open question,
+and it is not a bet worth making with our entry.
+
+Both options 1 and 2 from the decision list are now done. Neither produced a submission.
+0.931 stands. Remaining unexplored: option 3 (sharper labels + retrain, moderate odds).
+
 ## 2026-09-08 — raptor blend result: public LB 0.931, rank ~1087/3357
 
 `maxspan + native384dense` blend: **public LB = 0.931** (up from widedense alone's
