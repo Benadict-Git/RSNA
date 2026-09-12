@@ -14,11 +14,12 @@ import pandas as pd
 from rsna.eval.cv import cv_compare_fusion, cv_compare_methods
 from rsna.eval.gold import load_gold
 from rsna.eval.metric import per_label_auc
-from rsna.labels.fusion import build_consensus_targets, prob_fuse, rank_fuse
+from rsna.labels.fusion import build_consensus_targets, logit_fuse, prob_fuse, rank_fuse
 from rsna.labels.sources import load_all_sources
 from rsna.labels.targets import TARGETS, ID_COL
 
 OUT_PATH = Path(__file__).resolve().parents[3] / "data" / "processed" / "consensus_targets.csv"
+SHARP_PATH = OUT_PATH.with_name("consensus_targets_sharp.csv")
 
 
 def main() -> None:
@@ -74,6 +75,18 @@ def main() -> None:
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     consensus.to_csv(OUT_PATH, index_label=ID_COL)
     print(f"wrote {OUT_PATH}")
+
+    # Sharpened variant: same sources, averaged in logit space and temperature-sharpened.
+    # Written alongside rather than replacing the original so the kernels that were trained
+    # and validated against prob_fuse keep the exact file they were built on. See
+    # logit_fuse's docstring for why this exists.
+    sharp = build_consensus_targets(sources, gold, fuse_fn=logit_fuse)
+    v = sharp[TARGETS].to_numpy().ravel()
+    print(f"\nsharp variant (logit_fuse): mushy(.35-.65)={((v >= .35) & (v <= .65)).mean():.1%} "
+          f"confident={((v <= .15) | (v >= .85)).mean():.1%}  "
+          f"(prob_fuse was 23.0% / 56.8%; published raptor labels 9.1% / 68.8%)")
+    sharp.to_csv(SHARP_PATH, index_label=ID_COL)
+    print(f"wrote {SHARP_PATH}")
 
 
 if __name__ == "__main__":

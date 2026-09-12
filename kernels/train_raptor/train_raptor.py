@@ -76,7 +76,11 @@ from rsna.labels.targets import ID_COL, TARGETS  # noqa: E402
 from rsna.models.raptor_net import RaptorClassifier, build_backbone  # noqa: E402
 
 COMP_ROOT = find_dir([Path("/kaggle/input/rsna-knee-abnormality-detection")], "train.csv")
-TARGETS_ROOT = find_dir([Path("/kaggle/input/rsna-knee-consensus-targets")], "consensus_targets.csv")
+# Cycle 4 trains on the sharpened labels. Cycle 3 established that more training on the
+# prob_fuse targets is a flat plateau (+0.0003 over 13 epochs), so a warm start from that
+# plateau is a clean test: any clear rise above 0.875 is attributable to the label change.
+LABELS_FILE = "consensus_targets_sharp.csv"
+TARGETS_ROOT = find_dir([Path("/kaggle/input/rsna-knee-consensus-targets")], LABELS_FILE)
 
 # ---- config -----------------------------------------------------------------
 # Flip to True and push once before the real run: same code path end to end on a handful
@@ -108,10 +112,10 @@ RESUME = True
 # still sees most of the corpus across all epochs.
 STUDIES_PER_EPOCH = 2000
 BATCH = 4          # 16GB card: their notes say bs 2-4 here, vs bs 8 on a 24GB card
-# Third cycle, so lower peaks again (cycle 1: 3e-5/1e-3, cycle 2: 2e-5/5e-4). Restarting
-# from weights that already score 0.874 - refine, don't re-explore.
-BB_LR = 1.5e-5
-HEAD_LR = 3e-4
+# Back up to cycle-2 peaks (not cycle 3's 1.5e-5/3e-4): the targets have changed, so the
+# optimum has moved and the model needs room to re-adapt, not just polish in place.
+BB_LR = 2e-5
+HEAD_LR = 5e-4
 WD = 0.02
 NUM_WORKERS = 4
 GRAD_CKPT = True   # trades a little speed for a lot of memory; what makes bs 4 fit
@@ -133,7 +137,7 @@ id2row = {u: i for i, u in enumerate(ids)}
 log(f"corpus: {len(ids)} studies, volumes {vols.shape}, masks {masks.shape}")
 
 gold = load_gold(COMP_ROOT / "train.csv")
-soft = pd.read_csv(TARGETS_ROOT / "consensus_targets.csv").set_index(ID_COL)
+soft = pd.read_csv(TARGETS_ROOT / LABELS_FILE).set_index(ID_COL)
 
 gold_ids = [u for u in gold.index if u in id2row]
 train_ids = [u for u in ids if u in soft.index and u not in set(gold_ids)]

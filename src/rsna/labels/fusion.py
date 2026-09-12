@@ -8,6 +8,7 @@ over/under-confident scale from dominating.
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
 from rsna.labels.targets import TARGETS
@@ -39,6 +40,45 @@ def prob_fuse(sources: dict[str, pd.DataFrame], weights: dict[str, float] | None
         probs = sources[n][TARGETS].reindex(union_index).fillna(0.5)
         fused += probs * (weights[n] / total_w)
     return fused
+
+
+_LOGIT_EPS = 0.02
+
+
+def logit_fuse(
+    sources: dict[str, pd.DataFrame],
+    weights: dict[str, float] | None = None,
+    temperature: float = 1.3,
+) -> pd.DataFrame:
+    """Average sources in logit space, then sharpen with a temperature.
+
+    `prob_fuse` averages probabilities, and averaging six differently-calibrated sources
+    drags confident calls toward 0.5: three sources at 0.9 and three at 0.3 become a
+    mushy 0.6. Measured against the public labels the raptor checkpoints were trained on,
+    our prob_fuse consensus had 2.5x as many targets in the uninformative 0.35-0.65 band
+    (23% vs 9%) - and a model trained on it plateaued 0.04 below theirs with architecture,
+    corpus and training budget otherwise matched (experiments/log.md, 2026-09-12).
+
+    Averaging logits (a geometric mean of odds) keeps confidence, and `temperature` > 1
+    sharpens further. Both steps are monotonic within each label, so per-label rank order
+    - and therefore gold agreement AUC - is exactly what plain logit averaging gives; only
+    the sharpness of the training signal changes. The default 1.3 was chosen by matching
+    the published labels' sharpness profile (7.2% vs their 9.1% mushy, 67.9% vs 68.8%
+    confident), not by tuning on any outcome.
+    """
+    names = list(sources)
+    if weights is None:
+        weights = {n: 1.0 for n in names}
+    union_index = sources[names[0]].index
+    for n in names[1:]:
+        union_index = union_index.union(sources[n].index)
+
+    total_w = sum(weights[n] for n in names)
+    z = pd.DataFrame(0.0, index=union_index, columns=TARGETS)
+    for n in names:
+        p = sources[n][TARGETS].reindex(union_index).fillna(0.5).clip(_LOGIT_EPS, 1 - _LOGIT_EPS)
+        z += np.log(p / (1 - p)) * (weights[n] / total_w)
+    return 1.0 / (1.0 + np.exp(-temperature * z))
 
 
 def rank_fuse(sources: dict[str, pd.DataFrame], weights: dict[str, float] | None = None) -> pd.DataFrame:
