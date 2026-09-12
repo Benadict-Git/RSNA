@@ -530,6 +530,43 @@ warm-restart from it rather than redo the 10h already spent.
 
 Standing best submission is unchanged: **maxspan + native384dense, public LB 0.931**.
 
+## 2026-09-12 — cycle 3: plateau at 0.8745. This line is exhausted.
+
+Warm-restarted from 0.8742 after the quota refresh (1.5e-5/3e-4 peaks, 13 epochs sized
+to fully anneal - cycle 2 had been cut off mid-schedule). 6.8h.
+
+| epoch | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|-------|---|---|---|---|---|---|---|---|---|---|----|----|----|
+| gold AUC | .864 | .863 | .873 | .852 | .854 | .865 | .870 | **.875** | .866 | .870 | .866 | .870 | .868 |
+
+**Best 0.8745 vs cycle 2's 0.8742: +0.0003.** Flat oscillation between 0.85 and 0.875
+for 13 epochs while `train_loss` kept falling (0.71 -> 0.67) - the model is memorising
+label noise, not learning signal. Cumulative training is now ~64k study-samples, ~91% of
+their ~70k recipe, so training budget is no longer the explanation for the gap.
+
+Progression across the three cycles makes the diminishing return unambiguous:
+- cycle 1 (12k samples): 0.821
+- cycle 2 (+26k): 0.874  (+0.053)
+- cycle 3 (+26k): 0.8745 (+0.0003)
+
+Blend test (free, from saved CSVs): best is still `maxspan+native384dense` at 0.9249;
+every subset containing `ours` scores below its counterpart without it. Three cycles,
+three failures to add value. Not re-uploading this checkpoint - it is indistinguishable
+from the v2 already published.
+
+**The honest conclusion about the thesis.** This run was built on "same architecture,
+corpus and recipe as the public arms, but with our better labels." With budget now
+matched, the remaining ~0.04 gap to their 0.91-0.92 has to come almost entirely from the
+labels - which means our 6-source `prob_fuse` consensus is *worse* as a training target
+than their single-LLM soft labels, despite scoring 0.89 in gold *agreement*. Plausible
+mechanism: averaging six differently-calibrated sources pulls confident calls toward
+0.5 (three sources at 0.9 and three at 0.3 yield a mushy 0.6), so the targets are softer
+and noisier than a single careful read. Agreement-with-gold measured rank order; training
+needs sharpness too. Worth knowing, and not what I predicted.
+
+Training our own model further is not the lever. 0.931 stands. GPU quota: 23.2h left this
+week. Submission slots today: 5 of 5.
+
 ## 2026-09-08 — raptor blend result: public LB 0.931, rank ~1087/3357
 
 `maxspan + native384dense` blend: **public LB = 0.931** (up from widedense alone's
