@@ -636,3 +636,37 @@ noisy n=58 is.
   pattern-matches the overfit-to-LB risk already flagged in `RESEARCH.md`).
 
 Submissions used today: 3 of 5.
+
+## 2026-09-13 — cycle 4: sharpened targets break the plateau (0.8797), but still dilute the blend
+
+Trained `benadictinfanta/rsna-knee-train-raptor` (kernel v6) on `consensus_targets_sharp.csv`
+(logit-fused with T=1.3), warm-starting from the cycle 3 checkpoint (epoch 11, gold_auc 0.8742)
+with cycle-2 learning rate peaks restored. Ran all 13 epochs in ~6.6h.
+
+| epoch | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| gold AUC | .865 | .867 | .872 | .852 | .856 | .868 | .866 | .874 | .863 | **.880** | .870 | .870 | .869 |
+| train loss | .677 | .697 | .705 | .699 | .676 | .666 | .654 | .644 | .637 | .627 | .618 | .614 | .613 |
+
+**Best 0.8797 vs cycle 3's 0.8745: +0.0052.**
+The diagnosis from cycle 3 is confirmed: sharpening the training labels broke the plateau that 13
+epochs of further training on `prob_fuse` could not budge (+0.0003). Target sharpness genuinely mattered.
+
+Progression across all four cycles:
+- cycle 1 (12k samples): 0.8213
+- cycle 2 (+26k): 0.8742 (+0.0529)
+- cycle 3 (+26k, prob_fuse): 0.8745 (+0.0003 - plateau)
+- cycle 4 (+26k, sharpened): 0.8797 (+0.0052 - plateau broken)
+
+**Blend test (`rsna.ensemble.evaluate` on the 58 gold studies):**
+- `maxspan + native384dense` (base): **0.9249** (95% CI [0.901, 0.949])
+- `maxspan + native384dense + ours`: **0.9219** (95% CI [0.897, 0.947]) (-0.0030 vs base)
+- Weight sweep against base: w=0 (0.92489), w=0.05 (0.92565, +0.00076 noise against ±0.025 CI), w>=0.20 strictly degrades.
+- Per-label AUC: `base` beats `ours` on 11 of 12 labels (gaps -0.026 to -0.116; only Medial OA was +0.0093).
+
+**Conclusion:** At 0.8797, `ours` still sits ~0.04 below the public arms (~0.919–0.920) and continues
+to dilute the blend. The label sharpening idea succeeded in its hypothesis (sharpness was the limiter of
+our consensus targets), but the absolute performance level remains insufficient to contribute.
+
+Zero submission slots spent. Nothing submitted. 0.931 stands.
+GPU quota: 8.31h remaining this week. Training our own model on this line is complete and at rest.

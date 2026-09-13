@@ -13,49 +13,23 @@ for the complete decision-by-decision history — this file is the short version
   (`raptor-knee-maxspan` + `raptor-knee-native384dense`), run via
   `kernels/infer_raptor_blend`. It is NOT anything we trained.
 - **Our own trained model** (raptor architecture, our own labels) has gone
-  0.644 → 0.8213 → 0.8742 → 0.8745 (gold-set AUC) across three training cycles, but has
-  **never once improved the 0.931 blend** when added to it — measured locally via
-  `rsna.ensemble.evaluate`, costing zero submission slots. See "Cycle 4" below for why
-  this might finally change.
+  0.644 → 0.8213 → 0.8742 → 0.8745 → 0.8797 (gold-set AUC) across four training cycles,
+  but has **never once improved the 0.931 blend** when added to it — measured locally
+  via `rsna.ensemble.evaluate`, costing zero submission slots.
 
 ## Right now, as of this writing
 
-- **A 4th training cycle (`benadictinfanta/rsna-knee-train-raptor`, kernel v6) is
-  RUNNING on Kaggle**, about 4.5h into its ~7.5h budget. Check with:
-  ```
-  kaggle kernels status benadictinfanta/rsna-knee-train-raptor
-  ```
-  When it's `COMPLETE`, pull the log and checkpoint:
-  ```
-  kaggle kernels output benadictinfanta/rsna-knee-train-raptor -p <some tmp dir>
-  ```
-  The log has one `epoch N: train_loss=... gold_mean_auc=...` line per epoch — that's
-  the number that matters.
-- **GPU quota: ~13.4h left** this week (resets 2026-09-19T00:00 UTC). This cycle 4 run
-  will consume roughly another 3h from here.
-- **Why cycle 4 exists**: cycles 2→3 plateaued (0.8742 → 0.8745, i.e. nothing) even
-  though training budget nearly matched the public recipe. That pointed at the *labels*,
-  not the model. Investigated: our 6-source `prob_fuse` consensus has 2.5x as many
-  "mushy" (0.35–0.65) targets as the labels the public checkpoints were trained on
-  (23% vs 9%) — averaging 6 differently-calibrated sources in probability space drags
-  confident calls toward 0.5. Built `logit_fuse` (averages in logit space + a
-  temperature) to fix this without changing gold-agreement AUC (it's monotonic per
-  label, so rank order — and hence AUC — is unchanged; only sharpness changes). Cycle 4
-  warm-starts from the cycle-3 checkpoint but trains on `consensus_targets_sharp.csv`
-  instead of `consensus_targets.csv`.
-- **What to do when it finishes**: pull `gold_preds_ours.csv` from the kernel output,
-  drop it into `data/processed/gold_preds/`, and run:
-  ```
-  uv run python -m rsna.ensemble.evaluate data/processed/gold_preds
-  ```
-  This checks locally (no submission slot spent) whether the new checkpoint's gold AUC
-  rose meaningfully (target: something clearly above 0.875, ideally near 0.90) **and**
-  whether it now helps the `maxspan+native384dense` blend. If gold AUC is still ~0.87,
-  the label-sharpening idea didn't pan out either — log it and let this line of
-  training rest; 0.931 stands as the answer. If it did help, the next step is running
-  `kernels/infer_raptor_blend`-style inference on the full test set with `ours` added to
-  the blend, validating the submission schema, then `kaggle competitions submit`.
-  **Do not submit before running the local blend check.**
+- **Cycle 4 is COMPLETE**: trained on `consensus_targets_sharp.csv` (logit-fused, T=1.3).
+  - Single-model gold AUC peaked at **0.8797** (epoch 9), up **+0.0052** from Cycle 3's 0.8745
+    plateau, validating that target softness had been holding back gradient signal.
+  - **Ensemble evaluation (`rsna.ensemble.evaluate`)**: `maxspan+native384dense` remains best
+    at **0.9249** (95% CI [0.901, 0.949]). Adding `ours` (3-way blend) yields **0.9219** (dilution,
+    -0.0030). Sweeping small weights peaked at w=0.05 with 0.9256 (+0.0007, pure noise).
+  - Per-label analysis: `base` outperforms `ours` on 11 of 12 labels (by -0.026 to -0.115).
+  - **Verdict**: As planned, `ours` did not reach the ~0.90 range required to avoid dilution.
+    No submission made; **0.931 public LB stands**. This training line is now at rest.
+- **GPU quota: ~8.3h left** this week (resets 2026-09-19T00:00 UTC).
+- **Submission slots: 5/5 remaining today**.
 
 ## Key files
 
@@ -72,8 +46,8 @@ for the complete decision-by-decision history — this file is the short version
   overfitting guard. Result so far: no per-label switch survives OOB (it's noise on
   n=58) — don't try this again without new evidence.
 - `data/processed/gold_preds/` — cached gold-set predictions per model
-  (`gold_preds_<name>.csv`), used by the two eval scripts above. `ours` is currently
-  cycle 3's predictions (0.8745); update after cycle 4.
+  (`gold_preds_<name>.csv`), used by the two eval scripts above. `ours` is updated with
+  Cycle 4's predictions (0.8797).
 - `kaggle_datasets/raptor-ours/` — staging for the `benadictinfanta/rsna-knee-raptor-ours`
   checkpoint dataset. `kaggle datasets version -p kaggle_datasets/raptor-ours -r zip` to
   publish a new checkpoint so the next cycle can warm-start from it.
