@@ -670,3 +670,15 @@ our consensus targets), but the absolute performance level remains insufficient 
 
 Zero submission slots spent. Nothing submitted. 0.931 stands.
 GPU quota: 8.31h remaining this week. Training our own model on this line is complete and at rest.
+
+## 2026-09-14 — ecosystem re-sweep: still nothing new; cutoff has moved further away
+
+Checked for anything new since 09-12. `dreaddevelopment`: no new datasets. Newest notebook
+(`jiweiliu/rsna-knee-fast-2xt4-inference`, 2 votes) has the identical 12-source dependency
+list as the mega-ensemble lineage already declined (same undocumented `pilkwang`/
+`mattiaangeli` panels) - it's a 2xT4 speed fork of that pipeline, not a new score.
+
+Leaderboard cutoff for rank 10 is now **0.953** (was 0.950 on 09-08) - top of the board is
+still climbing. Gap from our 0.931 widened from 0.019 to **0.022**.
+
+No new lever found. 0.931 stands.
